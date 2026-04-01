@@ -1,8 +1,4 @@
-#!/usr/bin/env python
-# -*- coding: UTF-8 -*-
-
 from dynaconf.vendor.box.box import Box
-
 
 class ConfigBox(Box):
     """
@@ -16,7 +12,6 @@ class ConfigBox(Box):
     cns.int('my_int') # 5
     cns.list('my_list', mod=lambda x: int(x)) # [5, 4, 3, 3, 2]
     """
-
     _protected_keys = dir(Box) + ['bool', 'int', 'float', 'list', 'getboolean', 'getfloat', 'getint']
 
     def __getattr__(self, item):
@@ -40,21 +35,7 @@ class ConfigBox(Box):
         :param default: value to return if item does not exist
         :return: approximated bool of value
         """
-        try:
-            item = self.__getattr__(item)
-        except AttributeError as err:
-            if default is not None:
-                return default
-            raise err
-
-        if isinstance(item, (bool, int)):
-            return bool(item)
-
-        if (isinstance(item, str)
-                and item.lower() in ('n', 'no', 'false', 'f', '0')):
-            return False
-
-        return True if item else False
+        pass
 
     def int(self, item, default=None):
         """
@@ -64,13 +45,7 @@ class ConfigBox(Box):
         :param default: value to return if item does not exist
         :return: int of value
         """
-        try:
-            item = self.__getattr__(item)
-        except AttributeError as err:
-            if default is not None:
-                return default
-            raise err
-        return int(item)
+        pass
 
     def float(self, item, default=None):
         """
@@ -80,15 +55,9 @@ class ConfigBox(Box):
         :param default: value to return if item does not exist
         :return: float of value
         """
-        try:
-            item = self.__getattr__(item)
-        except AttributeError as err:
-            if default is not None:
-                return default
-            raise err
-        return float(item)
+        pass
 
-    def list(self, item, default=None, spliter=",", strip=True, mod=None):
+    def list(self, item, default=None, spliter=',', strip=True, mod=None):
         """
         Return value of key as a list
 
@@ -99,35 +68,22 @@ class ConfigBox(Box):
         :param strip: clean the list with the `strip`
         :return: list of items
         """
-        try:
-            item = self.__getattr__(item)
-        except AttributeError as err:
-            if default is not None:
-                return default
-            raise err
-        if strip:
-            item = item.lstrip('[').rstrip(']')
-        out = [x.strip() if strip else x for x in item.split(spliter)]
-        if mod:
-            return list(map(mod, out))
-        return out
-
-    # loose configparser compatibility
+        pass
 
     def getboolean(self, item, default=None):
-        return self.bool(item, default)
+        pass
 
     def getint(self, item, default=None):
-        return self.int(item, default)
+        pass
 
     def getfloat(self, item, default=None):
-        return self.float(item, default)
+        pass
 
     def __repr__(self):
         return '<ConfigBox: {0}>'.format(str(self.to_dict()))
 
     def copy(self):
-        return ConfigBox(super().copy())
+        pass
 
     def __copy__(self):
         return ConfigBox(super().copy())

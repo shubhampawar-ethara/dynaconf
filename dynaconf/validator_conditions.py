@@ -1,67 +1,51 @@
-# pragma: no cover
 """
 Implement basic assertions to be used in assertion action
 """
-
 from __future__ import annotations
-
 import re
 from typing import get_args
 from typing import get_origin
 from typing import Union
-
-# NOTE: Remove when dropping 3.9
 try:
-    from types import UnionType  # type: ignore
+    from types import UnionType
 except ImportError:
-    UnionType = Union  # type: ignore
-# /NOTE
-
+    UnionType = Union
 
 def eq(value, other) -> bool:
     """Equals"""
-    return value == other
-
+    pass
 
 def ne(value, other) -> bool:
     """Not equals"""
-    return value != other
-
+    pass
 
 def gt(value, other) -> bool:
     """Greater than"""
-    return value > other
-
+    pass
 
 def lt(value, other) -> bool:
     """Lower than"""
-    return value < other
-
+    pass
 
 def ge(value, other) -> bool:
     """Greater than or equal"""
-    return value >= other
-
+    pass
 
 def gte(value, other) -> bool:
     """backwards compatibility"""
-    return ge(value, other)
-
+    pass
 
 def le(value, other) -> bool:
     """Lower than or equal"""
-    return value <= other
-
+    pass
 
 def lte(value, other) -> bool:
     """backwards compatibility"""
-    return le(value, other)
-
+    pass
 
 def identity(value, other) -> bool:
     """Identity check using ID"""
-    return value is other
-
+    pass
 
 def is_type_of(value, other) -> bool:
     """Type check that performs lookup on parameterized generic types.
@@ -72,108 +56,64 @@ def is_type_of(value, other) -> bool:
     NOTE: Find ways to improve the execution time on this, like
     caching same value -> same type
     """
-
-    origin = get_origin(other)
-    args = get_args(other)
-
-    if not args and isinstance(other, tuple):
-        # Got (T[T],) from recursive call
-        return any(is_type_of(value, item) for item in other)
-
-    if args:
-        if origin in [Union, UnionType]:
-            return any(is_type_of(value, arg) for arg in args)
-        elif origin in (list, tuple):
-            return isinstance(value, (list, tuple)) and all(
-                is_type_of(item, args) for item in value
-            )
-        elif origin is dict:
-            k_type, v_type = args
-            return isinstance(value, dict) and all(
-                is_type_of(k, k_type) and is_type_of(v, v_type)
-                for k, v in value.items()
-            )
-
-    if getattr(other, "_dynaconf_dictvalue", None):
-        other = dict
-
-    return isinstance(value, other)
-
+    pass
 
 def is_in(value, other) -> bool:
     """Existence"""
-    return value in other
-
+    pass
 
 def is_not_in(value, other) -> bool:
     """Inexistence"""
-    return value not in other
-
+    pass
 
 def contains(value, other) -> bool:
     """Contains"""
-    return other in value
-
+    pass
 
 def cont(value, other) -> bool:
     """backwards compatibility"""
-    return contains(value, other)
-
+    pass
 
 def not_contains(value, other) -> bool:
     """Not Contains"""
-    return other not in value
-
+    pass
 
 def len_eq(value, other) -> bool:
     """Length Equal"""
-    return len(value) == other
-
+    pass
 
 def len_ne(value, other) -> bool:
     """Length Not equal"""
-    return len(value) != other
-
+    pass
 
 def len_min(value, other) -> bool:
     """Minimum length"""
-    return len(value) >= other
-
+    pass
 
 def len_max(value, other) -> bool:
     """Maximum length"""
-    return len(value) <= other
-
+    pass
 
 def startswith(value, term) -> bool:
     """returns value.startswith(term) result"""
-    return value.startswith(term)
-
+    pass
 
 def endswith(value, term) -> bool:
     """returns value.endswith(term) result"""
-    return value.endswith(term)
-
+    pass
 
 def not_startswith(value, term) -> bool:
     """returns not value.startswith(term) result"""
-    return not value.startswith(term)
-
+    pass
 
 def not_endswith(value, term) -> bool:
     """returns not value.endswith(term) result"""
-    return not value.endswith(term)
-
+    pass
 
 def regex(value, pattern: str | re.Pattern) -> bool:
     """Matches a regexp against the value"""
-    if isinstance(pattern, str):
-        pattern = re.compile(pattern)
-    return bool(pattern.match(value))
-
+    pass
 
 def not_regex(value, pattern: str | re.Pattern) -> bool:
     """Not Matches a regexp against the value"""
-    if isinstance(pattern, str):
-        pattern = re.compile(pattern)
-    return not pattern.match(value)
+    pass

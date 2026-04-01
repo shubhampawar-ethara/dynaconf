@@ -1,22 +1,15 @@
 from __future__ import annotations
-
 import warnings
 from collections import ChainMap
 from contextlib import suppress
-
 try:
     from flask.config import Config
-
     flask_installed = True
-except ImportError:  # pragma: no cover
+except ImportError:
     flask_installed = False
     Config = object
-
-
 from importlib.metadata import EntryPoint
-
 import dynaconf
-
 
 class FlaskDynaconf:
     """The arguments are.
@@ -79,30 +72,17 @@ class FlaskDynaconf:
 
     """
 
-    def __init__(
-        self,
-        app=None,
-        instance_relative_config=False,
-        dynaconf_instance=None,
-        extensions_list=False,
-        **kwargs,
-    ):
+    def __init__(self, app=None, instance_relative_config=False, dynaconf_instance=None, extensions_list=False, **kwargs):
         """kwargs holds initial dynaconf configuration"""
-        if not flask_installed:  # pragma: no cover
-            raise RuntimeError(
-                "To use this extension Flask must be installed "
-                "install it with: pip install flask"
-            )
+        if not flask_installed:
+            raise RuntimeError('To use this extension Flask must be installed install it with: pip install flask')
         self.kwargs = {k.upper(): v for k, v in kwargs.items()}
-        self.kwargs.setdefault("ENVVAR_PREFIX", "FLASK")
-        env_prefix = f"{self.kwargs['ENVVAR_PREFIX']}_ENV"  # FLASK_ENV
-        self.kwargs.setdefault("ENV_SWITCHER", env_prefix)
-        self.kwargs.setdefault("ENVIRONMENTS", True)
-        self.kwargs.setdefault("LOAD_DOTENV", True)
-        self.kwargs.setdefault(
-            "default_settings_paths", dynaconf.DEFAULT_SETTINGS_FILES
-        )
-
+        self.kwargs.setdefault('ENVVAR_PREFIX', 'FLASK')
+        env_prefix = f"{self.kwargs['ENVVAR_PREFIX']}_ENV"
+        self.kwargs.setdefault('ENV_SWITCHER', env_prefix)
+        self.kwargs.setdefault('ENVIRONMENTS', True)
+        self.kwargs.setdefault('LOAD_DOTENV', True)
+        self.kwargs.setdefault('default_settings_paths', dynaconf.DEFAULT_SETTINGS_FILES)
         self.dynaconf_instance = dynaconf_instance
         self.instance_relative_config = instance_relative_config
         self.extensions_list = extensions_list
@@ -111,35 +91,10 @@ class FlaskDynaconf:
 
     def init_app(self, app, **kwargs):
         """kwargs holds initial dynaconf configuration"""
-        if kwargs.pop("compatibility_mode", None) is True:
-            kwargs["DYNABOXIFY"] = False
-
-        self.kwargs.update(kwargs)
-        self.settings = self.dynaconf_instance or dynaconf.LazySettings(
-            **self.kwargs
-        )
-        dynaconf.settings = self.settings  # rebind customized settings
-        app.config = self.make_config(app)
-        app.dynaconf = self.settings
-
-        if self.extensions_list:
-            if not isinstance(self.extensions_list, str):
-                self.extensions_list = "EXTENSIONS"
-            app.config.load_extensions(self.extensions_list)
+        pass
 
     def make_config(self, app):
-        root_path = app.root_path
-        if self.instance_relative_config:  # pragma: no cover
-            root_path = app.instance_path
-        if self.dynaconf_instance:
-            self.settings.update(self.kwargs)
-        return DynaconfConfig(
-            root_path=root_path,
-            defaults=app.config,
-            _settings=self.settings,
-            _app=app,
-        )
-
+        pass
 
 class DynaconfConfig(Config):
     """
@@ -149,10 +104,7 @@ class DynaconfConfig(Config):
     def __init__(self, _settings, _app, *args, **kwargs):
         """perform the initial load"""
         super().__init__(*args, **kwargs)
-
-        # Bring Dynaconf instance value to Flask Config
         Config.update(self, _settings.store)
-
         self._settings = _settings
         self._app = _app
 
@@ -172,19 +124,19 @@ class DynaconfConfig(Config):
         return self._settings.__setitem__(key, value)
 
     def _chain_map(self):
-        return ChainMap(self._settings, dict(dict.items(self)))
+        pass
 
     def keys(self):
-        return self._chain_map().keys()
+        pass
 
     def values(self):
-        return self._chain_map().values()
+        pass
 
     def items(self):
-        return self._chain_map().items()
+        pass
 
     def setdefault(self, key, value=None):
-        return self._chain_map().setdefault(key, value)
+        pass
 
     def __iter__(self):
         return self._chain_map().__iter__()
@@ -195,13 +147,9 @@ class DynaconfConfig(Config):
         """
         with suppress(AttributeError):
             return getattr(self._settings, name)
-
         with suppress(KeyError):
             return self[name]
-
-        raise AttributeError(
-            f"'{self.__class__.__name__}' object has no attribute '{name}'"
-        )
+        raise AttributeError(f"'{self.__class__.__name__}' object has no attribute '{name}'")
 
     def __call__(self, name, *args, **kwargs):
         return self.get(name, *args, **kwargs)
@@ -210,25 +158,8 @@ class DynaconfConfig(Config):
         """Gets config from dynaconf variables
         if variables does not exists in dynaconf try getting from
         `app.config` to support runtime settings."""
-        return self._settings.get(key, Config.get(self, key, default))
+        pass
 
-    def load_extensions(self, key="EXTENSIONS", app=None):
+    def load_extensions(self, key='EXTENSIONS', app=None):
         """Loads flask extensions dynamically."""
-        app = app or self._app
-        extensions = app.config.get(key)
-        if not extensions:
-            warnings.warn(
-                f"Settings is missing {key} to load Flask Extensions",
-                RuntimeWarning,
-            )
-            return
-
-        for object_reference in app.config[key]:
-            # parse the entry point specification
-            entry_point = EntryPoint(
-                name=None, group=None, value=object_reference
-            )
-            # dynamically resolve the entry point
-            initializer = entry_point.load()
-            # Invoke extension initializer
-            initializer(app)
+        pass

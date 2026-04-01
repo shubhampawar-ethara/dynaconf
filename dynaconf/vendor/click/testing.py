@@ -5,14 +5,13 @@ import shlex
 import shutil
 import sys
 import tempfile
-
 from . import formatting
 from . import termui
 from . import utils
 from ._compat import _find_binary_reader
 
-
 class EchoingStdin:
+
     def __init__(self, input, output):
         self._input = input
         self._output = output
@@ -21,87 +20,55 @@ class EchoingStdin:
         return getattr(self._input, x)
 
     def _echo(self, rv):
-        self._output.write(rv)
-        return rv
+        pass
 
     def read(self, n=-1):
-        return self._echo(self._input.read(n))
+        pass
 
     def readline(self, n=-1):
-        return self._echo(self._input.readline(n))
+        pass
 
     def readlines(self):
-        return [self._echo(x) for x in self._input.readlines()]
+        pass
 
     def __iter__(self):
-        return iter(self._echo(x) for x in self._input)
+        return iter((self._echo(x) for x in self._input))
 
     def __repr__(self):
         return repr(self._input)
 
-
 def make_input_stream(input, charset):
-    # Is already an input stream.
-    if hasattr(input, "read"):
-        rv = _find_binary_reader(input)
-
-        if rv is not None:
-            return rv
-
-        raise TypeError("Could not find binary reader for input stream.")
-
-    if input is None:
-        input = b""
-    elif not isinstance(input, bytes):
-        input = input.encode(charset)
-
-    return io.BytesIO(input)
-
+    pass
 
 class Result:
     """Holds the captured result of an invoked CLI script."""
 
-    def __init__(
-        self, runner, stdout_bytes, stderr_bytes, exit_code, exception, exc_info=None
-    ):
-        #: The runner that created the result
+    def __init__(self, runner, stdout_bytes, stderr_bytes, exit_code, exception, exc_info=None):
         self.runner = runner
-        #: The standard output as bytes.
         self.stdout_bytes = stdout_bytes
-        #: The standard error as bytes, or None if not available
         self.stderr_bytes = stderr_bytes
-        #: The exit code as integer.
         self.exit_code = exit_code
-        #: The exception that happened if one did.
         self.exception = exception
-        #: The traceback
         self.exc_info = exc_info
 
     @property
     def output(self):
         """The (standard) output as unicode string."""
-        return self.stdout
+        pass
 
     @property
     def stdout(self):
         """The standard output as unicode string."""
-        return self.stdout_bytes.decode(self.runner.charset, "replace").replace(
-            "\r\n", "\n"
-        )
+        pass
 
     @property
     def stderr(self):
         """The standard error as unicode string."""
-        if self.stderr_bytes is None:
-            raise ValueError("stderr not separately captured")
-        return self.stderr_bytes.decode(self.runner.charset, "replace").replace(
-            "\r\n", "\n"
-        )
+        pass
 
     def __repr__(self):
-        exc_str = repr(self.exception) if self.exception else "okay"
-        return f"<{type(self).__name__} {exc_str}>"
-
+        exc_str = repr(self.exception) if self.exception else 'okay'
+        return f'<{type(self).__name__} {exc_str}>'
 
 class CliRunner:
     """The CLI runner provides functionality to invoke a Click command line
@@ -122,7 +89,7 @@ class CliRunner:
                        independently
     """
 
-    def __init__(self, charset="utf-8", env=None, echo_stdin=False, mix_stderr=True):
+    def __init__(self, charset='utf-8', env=None, echo_stdin=False, mix_stderr=True):
         self.charset = charset
         self.env = env or {}
         self.echo_stdin = echo_stdin
@@ -133,14 +100,11 @@ class CliRunner:
         for it.  The default is the `name` attribute or ``"root"`` if not
         set.
         """
-        return cli.name or "root"
+        pass
 
     def make_env(self, overrides=None):
         """Returns the environment overrides for invoking a script."""
-        rv = dict(self.env)
-        if overrides:
-            rv.update(overrides)
-        return rv
+        pass
 
     @contextlib.contextmanager
     def isolation(self, input=None, env=None, color=False):
@@ -160,108 +124,9 @@ class CliRunner:
         :param color: whether the output should contain color codes. The
                       application can still override this explicitly.
         """
-        input = make_input_stream(input, self.charset)
+        pass
 
-        old_stdin = sys.stdin
-        old_stdout = sys.stdout
-        old_stderr = sys.stderr
-        old_forced_width = formatting.FORCED_WIDTH
-        formatting.FORCED_WIDTH = 80
-
-        env = self.make_env(env)
-
-        bytes_output = io.BytesIO()
-
-        if self.echo_stdin:
-            input = EchoingStdin(input, bytes_output)
-
-        input = io.TextIOWrapper(input, encoding=self.charset)
-        sys.stdout = io.TextIOWrapper(bytes_output, encoding=self.charset)
-
-        if not self.mix_stderr:
-            bytes_error = io.BytesIO()
-            sys.stderr = io.TextIOWrapper(bytes_error, encoding=self.charset)
-
-        if self.mix_stderr:
-            sys.stderr = sys.stdout
-
-        sys.stdin = input
-
-        def visible_input(prompt=None):
-            sys.stdout.write(prompt or "")
-            val = input.readline().rstrip("\r\n")
-            sys.stdout.write(f"{val}\n")
-            sys.stdout.flush()
-            return val
-
-        def hidden_input(prompt=None):
-            sys.stdout.write(f"{prompt or ''}\n")
-            sys.stdout.flush()
-            return input.readline().rstrip("\r\n")
-
-        def _getchar(echo):
-            char = sys.stdin.read(1)
-            if echo:
-                sys.stdout.write(char)
-                sys.stdout.flush()
-            return char
-
-        default_color = color
-
-        def should_strip_ansi(stream=None, color=None):
-            if color is None:
-                return not default_color
-            return not color
-
-        old_visible_prompt_func = termui.visible_prompt_func
-        old_hidden_prompt_func = termui.hidden_prompt_func
-        old__getchar_func = termui._getchar
-        old_should_strip_ansi = utils.should_strip_ansi
-        termui.visible_prompt_func = visible_input
-        termui.hidden_prompt_func = hidden_input
-        termui._getchar = _getchar
-        utils.should_strip_ansi = should_strip_ansi
-
-        old_env = {}
-        try:
-            for key, value in env.items():
-                old_env[key] = os.environ.get(key)
-                if value is None:
-                    try:
-                        del os.environ[key]
-                    except Exception:
-                        pass
-                else:
-                    os.environ[key] = value
-            yield (bytes_output, not self.mix_stderr and bytes_error)
-        finally:
-            for key, value in old_env.items():
-                if value is None:
-                    try:
-                        del os.environ[key]
-                    except Exception:
-                        pass
-                else:
-                    os.environ[key] = value
-            sys.stdout = old_stdout
-            sys.stderr = old_stderr
-            sys.stdin = old_stdin
-            termui.visible_prompt_func = old_visible_prompt_func
-            termui.hidden_prompt_func = old_hidden_prompt_func
-            termui._getchar = old__getchar_func
-            utils.should_strip_ansi = old_should_strip_ansi
-            formatting.FORCED_WIDTH = old_forced_width
-
-    def invoke(
-        self,
-        cli,
-        args=None,
-        input=None,
-        env=None,
-        catch_exceptions=True,
-        color=False,
-        **extra,
-    ):
+    def invoke(self, cli, args=None, input=None, env=None, catch_exceptions=True, color=False, **extra):
         """Invokes a command in an isolated environment.  The arguments are
         forwarded directly to the command line script, the `extra` keyword
         arguments are passed to the :meth:`~clickpkg.Command.main` function of
@@ -292,71 +157,11 @@ class CliRunner:
         :param color: whether the output should contain color codes. The
                       application can still override this explicitly.
         """
-        exc_info = None
-        with self.isolation(input=input, env=env, color=color) as outstreams:
-            exception = None
-            exit_code = 0
-
-            if isinstance(args, str):
-                args = shlex.split(args)
-
-            try:
-                prog_name = extra.pop("prog_name")
-            except KeyError:
-                prog_name = self.get_default_prog_name(cli)
-
-            try:
-                cli.main(args=args or (), prog_name=prog_name, **extra)
-            except SystemExit as e:
-                exc_info = sys.exc_info()
-                exit_code = e.code
-                if exit_code is None:
-                    exit_code = 0
-
-                if exit_code != 0:
-                    exception = e
-
-                if not isinstance(exit_code, int):
-                    sys.stdout.write(str(exit_code))
-                    sys.stdout.write("\n")
-                    exit_code = 1
-
-            except Exception as e:
-                if not catch_exceptions:
-                    raise
-                exception = e
-                exit_code = 1
-                exc_info = sys.exc_info()
-            finally:
-                sys.stdout.flush()
-                stdout = outstreams[0].getvalue()
-                if self.mix_stderr:
-                    stderr = None
-                else:
-                    stderr = outstreams[1].getvalue()
-
-        return Result(
-            runner=self,
-            stdout_bytes=stdout,
-            stderr_bytes=stderr,
-            exit_code=exit_code,
-            exception=exception,
-            exc_info=exc_info,
-        )
+        pass
 
     @contextlib.contextmanager
     def isolated_filesystem(self):
         """A context manager that creates a temporary folder and changes
         the current working directory to it for isolated filesystem tests.
         """
-        cwd = os.getcwd()
-        t = tempfile.mkdtemp()
-        os.chdir(t)
-        try:
-            yield t
-        finally:
-            os.chdir(cwd)
-            try:
-                shutil.rmtree(t)
-            except OSError:  # noqa: B014
-                pass
+        pass

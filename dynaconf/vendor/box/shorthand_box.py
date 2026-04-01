@@ -1,38 +1,33 @@
-#!/usr/bin/env python
-# -*- coding: UTF-8 -*-
-
 from dynaconf.vendor.box.box import Box
-
 
 class SBox(Box):
     """
     ShorthandBox (SBox) allows for
     property access of `dict` `json` and `yaml`
     """
-    _protected_keys = dir({}) + ['to_dict', 'to_json', 'to_yaml', 'json', 'yaml', 'from_yaml', 'from_json',
-                                 'dict', 'toml', 'from_toml', 'to_toml']
+    _protected_keys = dir({}) + ['to_dict', 'to_json', 'to_yaml', 'json', 'yaml', 'from_yaml', 'from_json', 'dict', 'toml', 'from_toml', 'to_toml']
 
     @property
     def dict(self):
-        return self.to_dict()
+        pass
 
     @property
     def json(self):
-        return self.to_json()
+        pass
 
     @property
     def yaml(self):
-        return self.to_yaml()
+        pass
 
     @property
     def toml(self):
-        return self.to_toml()
+        pass
 
     def __repr__(self):
         return '<ShorthandBox: {0}>'.format(str(self.to_dict()))
 
     def copy(self):
-        return SBox(super(SBox, self).copy())
+        pass
 
     def __copy__(self):
         return SBox(super(SBox, self).copy())

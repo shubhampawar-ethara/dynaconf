@@ -1,32 +1,16 @@
 from __future__ import annotations
-
 from dataclasses import dataclass
 from enum import Enum
 from functools import wraps
 from typing import Any
 from typing import Callable
-
 from dynaconf.base import Settings
 from dynaconf.loaders.base import SourceMetadata
+__all__ = ['hookable', 'EMPTY_VALUE', 'Hook', 'EagerValue', 'HookValue', 'MethodValue', 'Action', 'HookableSettings', 'post_hook']
 
-__all__ = [
-    "hookable",
-    "EMPTY_VALUE",
-    "Hook",
-    "EagerValue",
-    "HookValue",
-    "MethodValue",
-    "Action",
-    "HookableSettings",
-    "post_hook",
-]
-
-
-class Empty: ...
-
-
+class Empty:
+    ...
 EMPTY_VALUE = Empty()
-
 
 def hookable(function=None, name=None):
     """Adds before and after hooks to any method.
@@ -58,109 +42,14 @@ def hookable(function=None, name=None):
 
     see tests/test_hooking.py for more examples.
     """
-
-    if function and not callable(function):
-        raise TypeError("hookable must be applied with named arguments only")
-
-    def dispatch(fun, self, *args, **kwargs):
-        """calls the decorated function and its hooks"""
-
-        # if object has no hooks, return the original
-        if not (_registered_hooks := get_hooks(self)):
-            return fun(self, *args, **kwargs)
-
-        function_name = name or fun.__name__
-
-        # function being called not in the list of hooks, return the original
-        if not set(_registered_hooks).intersection(
-            (f"before_{function_name}", f"after_{function_name}")
-        ):
-            return fun(self, *args, **kwargs)
-
-        # Create an unhook-able (to avoid recursion)
-        # temporary settings to pass to the hooked function
-        temp_settings = TempSettingsHolder(self)
-
-        def _hook(action: str, value: HookValue) -> HookValue:
-            """executes the hooks for the given action"""
-            hooks = _registered_hooks.get(f"{action}_{function_name}", [])
-            for hook in hooks:
-                value = hook.function(temp_settings, value, *args, **kwargs)
-                value = HookValue.new(value)
-            return value
-
-        # Value starts as en empty value on the first before hook
-        value = _hook("before", HookValue(EMPTY_VALUE))
-
-        # If the value is EagerValue, it means main function should not be
-        # executed and the value should go straight to the after hooks if any
-        original_value = EMPTY_VALUE
-        if not isinstance(value, EagerValue):
-            value = MethodValue(fun(self, *args, **kwargs))
-            original_value = value.value
-
-        value = _hook("after", value)
-
-        # track the loading history
-        # adding inspect history like:
-        # "identifier": "get_hook_(read_settings_from_cache_or_db)"
-        if value.value != original_value and function_name == "get":
-            hook_names = "_".join(
-                [
-                    hook.function.__name__
-                    for list_of_hooks in _registered_hooks.values()
-                    for hook in list_of_hooks
-                ]
-            )
-            metadata = SourceMetadata(
-                loader="hooking",
-                identifier=f"{function_name}_hook_({hook_names})",
-                merged=True,
-            )
-            history = self.loaded_by_loaders.setdefault(metadata, {})
-            key = args[0] if args else kwargs.get("key")
-            history[key] = value.value
-
-        # unwrap the value from the HookValue so it can be returned
-        # normally to the caller
-        return value.value
-
-    if function:
-        # decorator applied without parameters e.g: @hookable
-        @wraps(function)
-        def wrapper(*args, **kwargs):
-            return dispatch(function, *args, **kwargs)
-
-        wrapper.original_function = function
-        return wrapper
-
-    def decorator(function):
-        # decorator applied with parameters e.g: @hookable(before=False)
-        @wraps(function)
-        def wrapper(*args, **kwargs):
-            return dispatch(function, *args, **kwargs)
-
-        wrapper.original_function = function
-        return wrapper
-
-    return decorator
-
+    pass
 
 def get_hooks(obj):
     """get registered hooks from object
     must try different casing and accessors because of
     tests and casing mode set on dynaconf.
     """
-    attr = "_registered_hooks"
-    for key in [attr, attr.upper()]:
-        if hasattr(obj, key):
-            return getattr(obj, key)
-        elif isinstance(obj, dict) and key in obj:
-            return obj[key]
-        elif hasattr(obj, "store") and key in obj.store:
-            return obj.store[key]
-    return {}
-
+    pass
 
 @dataclass
 class Hook:
@@ -180,24 +69,19 @@ class Hook:
 
     - value: The processed value to be passed to the next hook
     """
-
     function: Callable
-
 
 @dataclass
 class HookValue:
     """Base class for hook values.
     Hooks must return a HookValue instance.
     """
-
     value: Any
 
     @classmethod
     def new(cls, value: Any) -> HookValue:
         """Return a new HookValue instance with the given value."""
-        if isinstance(value, HookValue):
-            return value
-        return cls(value)
+        pass
 
     def __str__(self) -> str:
         return str(self.value)
@@ -233,7 +117,7 @@ class HookValue:
         return getattr(self.value, item)
 
     def __setattr__(self, key, value):
-        if key == "value":
+        if key == 'value':
             super().__setattr__(key, value)
         else:
             setattr(self.value, key, value)
@@ -268,41 +152,32 @@ class HookValue:
     def __repr__(self) -> str:
         return repr(self.value)
 
-
 class MethodValue(HookValue):
     """A value returned by a method
     The main decorated method have its value wrapped in this class
     """
 
-
 class EagerValue(HookValue):
     """Use this wrapper to return earlier from a hook.
     Main function is bypassed and value is passed to after hooks."""
 
-
 class Action(str, Enum):
     """All the hookable functions"""
-
-    AFTER_GET = "after_get"
-    BEFORE_GET = "before_get"
-
+    AFTER_GET = 'after_get'
+    BEFORE_GET = 'before_get'
 
 class HookableSettings(Settings):
     """Wrapper for dynaconf.base.Settings that adds hooks to get method."""
-
     _REGISTERED_HOOKS: dict[Action, list[Hook]] = {}
-    # needed because django of Django admin see #1000
 
     @hookable
     def get(self, *args, **kwargs):
-        return Settings.get(self, *args, **kwargs)
-
+        pass
 
 class TempSettingsHolder:
     """Holds settings to be passed down to hooks.
     To save runtime resources initialize a copy of it only if accessed.
     """
-
     _temp_settings = None
 
     def __init__(self, settings):
@@ -310,13 +185,7 @@ class TempSettingsHolder:
 
     @property
     def _settings(self):
-        if self._temp_settings is None:
-            self._temp_settings = Settings(
-                dynaconf_skip_loaders=True,
-                dynaconf_skip_validators=True,
-                _store=self._original_settings.store.copy(bypass_eval=True),
-            )
-        return self._temp_settings
+        pass
 
     def __getattr__(self, attr):
         return getattr(self._settings, attr)
@@ -334,11 +203,10 @@ class TempSettingsHolder:
         return item in self._settings
 
     def __setattr__(self, attr, value):
-        if attr in ["_original_settings", "_temp_settings"]:
+        if attr in ['_original_settings', '_temp_settings']:
             super().__setattr__(attr, value)
         else:
             setattr(self._settings, attr, value)
-
 
 def post_hook(function: Callable) -> Callable:
     """This decorator marks a function as a post hook.
@@ -360,19 +228,4 @@ def post_hook(function: Callable) -> Callable:
             data['LOGGING'] = logging
         return data
     """
-    try:
-        function._dynaconf_hook = True  # type: ignore
-        function._called = False  # type: ignore
-        function._dynaconf_hook_source = function.__module__  # type: ignore
-    except (AttributeError, TypeError):
-        raise TypeError(
-            "post_hook decorator must be applied to a function or method."
-        )
-    else:
-        # On the same scope where the decorated function is defined we
-        # add a variable with the same name as the function but prefixed
-        # with _dynaconf_hook_ this variable will be used by the loader
-        # to register the function as a post_hook
-        function.__globals__[f"_dynaconf_hook_{function.__name__}"] = function
-
-    return function
+    pass
